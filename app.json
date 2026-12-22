@@ -6,6 +6,12 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/51b8ed3b-385f-4552-9340-bc59659c067e"
+    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.drmudhiwalla.tasks"
@@ -13,9 +19,8 @@
     "android": {
       "package": "com.drmudhiwalla.tasks",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#35AEF4",
         "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
