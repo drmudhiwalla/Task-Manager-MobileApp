@@ -1,25 +1,35 @@
 import React, { useCallback, useState } from 'react';
 import { View, Text, ScrollView, Alert, RefreshControl } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { api, errMsg, Task, Attendance } from '../../api';
+import { api, errMsg, Task, Attendance, NoteItem } from '../../api';
 import { useAuth } from '../../auth';
-import { Button, Card, Badge, Loading, colors, fmtTime, priorityColor, s } from '../../ui';
+import { Button, Card, Badge, Loading, MenuTile, colors, fmtTime, priorityColor, s } from '../../ui';
 
 export default function StaffHome({ navigation }: any) {
   const { user, logout } = useAuth();
   const [att, setAtt] = useState<Attendance | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [latestNote, setLatestNote] = useState<NoteItem | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (isRefresh = false) => {
+    if (isRefresh) setRefreshing(true);
     try {
-      const [a, t] = await Promise.all([api.get('/attendance/today'), api.get('/tasks/today')]);
+      const [a, t, n] = await Promise.all([
+        api.get('/attendance/today'),
+        api.get('/tasks/today'),
+        api.get('/notes', { params: { limit: 1 } }),
+      ]);
       setAtt(a.data || null);
       setTasks(t.data);
+      setLatestNote((n.data as NoteItem[])[0] || null);
     } catch (e) {
       Alert.alert('Error', errMsg(e));
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
     }
-    setLoading(false);
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
@@ -28,7 +38,7 @@ export default function StaffHome({ navigation }: any) {
   const checkedOut = !!att?.checkOutAt;
 
   return (
-    <ScrollView style={s.screen} refreshControl={<RefreshControl refreshing={false} onRefresh={load} />}>
+    <ScrollView style={s.screen} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} />}>
       <Text style={s.h2}>Hi, {user?.name}</Text>
       <Card>
         {!checkedIn && <Text style={s.title}>You haven't checked in today</Text>}
@@ -37,6 +47,16 @@ export default function StaffHome({ navigation }: any) {
         {!checkedIn && <Button title="Check in" onPress={() => navigation.navigate('Camera')} />}
         {checkedIn && !checkedOut && <Button title="Check out" variant="danger" onPress={() => navigation.navigate('Checkout')} />}
       </Card>
+
+      <MenuTile
+        title="Notes with manager"
+        subtitle={
+          latestNote
+            ? `${latestNote.author?.id === user?.id ? 'You' : latestNote.author?.name || 'Manager'}: ${latestNote.message}`
+            : 'Send a quick note or question to your manager'
+        }
+        onPress={() => navigation.navigate('StaffNotes')}
+      />
 
       <Text style={s.h2}>Today's tasks</Text>
       {!checkedIn && <Text style={s.muted}>Check in to update your tasks.</Text>}
