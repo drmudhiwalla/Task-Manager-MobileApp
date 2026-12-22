@@ -21,7 +21,6 @@ import {
   todayStr,
   User,
 } from '../../api';
-import NotesSection from '../../NotesSection';
 import {
   Badge,
   Button,
@@ -33,7 +32,6 @@ import {
   StatTile,
   colors,
   fmtTime,
-  priorityColor,
   s,
 } from '../../ui';
 
@@ -455,25 +453,14 @@ export default function Review({ route, navigation }: any) {
                     <Text style={{ color: colors.muted, fontSize: 13, fontWeight: '600' }}>{t.progress}%</Text>
                   </View>
                   <View style={[s.row, { marginTop: 6 }]}>
-                    <Badge text={t.priority} color={priorityColor(t.priority)} />
                     <Badge
-                      text={
-                        t.status === 'done'
-                          ? t.reviewStatus === 'approved'
-                            ? 'approved'
-                            : 'needs review'
-                          : t.reviewStatus === 'rework'
-                            ? 'rework'
-                            : t.status.replace('_', ' ')
-                      }
+                      text={t.status === 'done' ? 'done' : t.status === 'in_progress' ? 'in progress' : 'to do'}
                       color={
                         t.status === 'done'
-                          ? t.reviewStatus === 'approved'
-                            ? colors.green
-                            : colors.amber
-                          : t.reviewStatus === 'rework'
-                            ? colors.red
-                            : colors.primary
+                          ? colors.green
+                          : t.status === 'in_progress'
+                            ? colors.primary
+                            : colors.muted
                       }
                     />
                   </View>
@@ -490,19 +477,6 @@ export default function Review({ route, navigation }: any) {
             })
           )}
         </>
-      ) : null}
-
-      {staffId ? (
-        <View style={{ marginTop: 6 }}>
-          <NotesSection
-            staffId={staffId}
-            scope="general"
-            title={`Direct notes with ${selectedStaff?.name || 'staff'}`}
-            subtitle="Leave a general note or feedback for this team member."
-            placeholder={`Write a note to ${selectedStaff?.name || 'staff'}...`}
-            emptyText="No direct notes yet."
-          />
-        </View>
       ) : null}
 
       <View style={{ height: 30 }} />

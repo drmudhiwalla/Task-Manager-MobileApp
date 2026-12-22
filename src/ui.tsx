@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -74,16 +74,71 @@ export function Button({
   );
 }
 
+function EyeIcon({ open, color = colors.muted }: { open: boolean; color?: string }) {
+  return (
+    <View style={{ width: 22, height: 18, alignItems: 'center', justifyContent: 'center' }}>
+      <View
+        style={{
+          width: 20,
+          height: 12,
+          borderRadius: 10,
+          borderWidth: 1.8,
+          borderColor: color,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color }} />
+      </View>
+      {!open ? (
+        <View
+          style={{
+            position: 'absolute',
+            width: 22,
+            height: 1.8,
+            backgroundColor: color,
+            borderRadius: 1,
+            transform: [{ rotate: '-35deg' }],
+          }}
+        />
+      ) : null}
+    </View>
+  );
+}
+
 export function Input(props: TextInputProps & { label?: string; helper?: string }) {
-  const { label, helper, style, ...rest } = props;
+  const { label, helper, style, secureTextEntry, ...rest } = props;
+  const [hidden, setHidden] = useState(true);
+  const isPassword = Boolean(secureTextEntry);
+
   return (
     <View style={{ marginBottom: 12 }}>
       {label ? <Text style={s.label}>{label}</Text> : null}
-      <TextInput
-        placeholderTextColor="#9ca3af"
-        {...rest}
-        style={[s.input, rest.multiline && { minHeight: 80, textAlignVertical: 'top' }, style]}
-      />
+      <View style={{ justifyContent: 'center' }}>
+        <TextInput
+          placeholderTextColor="#9ca3af"
+          {...rest}
+          secureTextEntry={isPassword ? hidden : false}
+          style={[
+            s.input,
+            isPassword && { paddingRight: 44 },
+            rest.multiline && { minHeight: 80, textAlignVertical: 'top' },
+            style,
+          ]}
+        />
+        {isPassword ? (
+          <TouchableOpacity
+            onPress={() => setHidden((prev) => !prev)}
+            accessibilityRole="button"
+            accessibilityLabel={hidden ? 'Show password' : 'Hide password'}
+            hitSlop={10}
+            activeOpacity={0.7}
+            style={s.eyeBtn}
+          >
+            <EyeIcon open={!hidden} />
+          </TouchableOpacity>
+        ) : null}
+      </View>
       {helper ? <Text style={s.helper}>{helper}</Text> : null}
     </View>
   );
@@ -193,19 +248,35 @@ export function MenuTile({
   subtitle,
   badgeText,
   badgeColor = colors.amber,
+  accentColor,
+  bgColor,
+  borderColor,
   onPress,
 }: {
   title: string;
   subtitle: string;
   badgeText?: string;
   badgeColor?: string;
+  accentColor?: string;
+  bgColor?: string;
+  borderColor?: string;
   onPress: () => void;
 }) {
   return (
-    <TouchableOpacity onPress={onPress} activeOpacity={0.78} style={[s.card, s.menuTile]}>
+    <TouchableOpacity
+      onPress={onPress}
+      activeOpacity={0.78}
+      style={[
+        s.card,
+        s.menuTile,
+        bgColor ? { backgroundColor: bgColor } : null,
+        borderColor ? { borderColor } : null,
+        accentColor ? { borderLeftWidth: 4, borderLeftColor: accentColor } : null,
+      ]}
+    >
       <View style={{ flex: 1, paddingRight: 10 }}>
         <View style={s.row}>
-          <Text style={s.title}>{title}</Text>
+          <Text style={[s.title, accentColor ? { color: accentColor } : null]}>{title}</Text>
           {badgeText ? (
             <View style={{ marginLeft: 8 }}>
               <Badge text={badgeText} color={badgeColor} />
@@ -214,7 +285,7 @@ export function MenuTile({
         </View>
         <Text style={s.muted}>{subtitle}</Text>
       </View>
-      <Text style={s.chevron}>›</Text>
+      <Text style={[s.chevron, accentColor ? { color: accentColor } : null]}>›</Text>
     </TouchableOpacity>
   );
 }
@@ -264,7 +335,6 @@ export function EmptyState({
 
 export const Loading = () => <ActivityIndicator style={{ marginTop: 40 }} size="large" color={colors.primary} />;
 
-export const priorityColor = (p: string) => (p === 'high' ? colors.red : p === 'medium' ? colors.amber : colors.green);
 export const fmtTime = (d?: string | null) =>
   d ? new Date(d).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-';
 
@@ -284,6 +354,13 @@ export const s = StyleSheet.create({
     padding: 11,
     fontSize: 15,
     color: colors.text,
+  },
+  eyeBtn: {
+    position: 'absolute',
+    right: 12,
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   chip: {
     paddingVertical: 7,

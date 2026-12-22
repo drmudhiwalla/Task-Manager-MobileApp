@@ -3,17 +3,7 @@ import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { api, errMsg, Task, User } from '../../api';
 import { useAuth } from '../../auth';
-import {
-  Badge,
-  Button,
-  Card,
-  MenuTile,
-  SectionHeader,
-  StatTile,
-  colors,
-  priorityColor,
-  s,
-} from '../../ui';
+import { Button, Card, MenuTile, StatTile, colors, s } from '../../ui';
 
 export default function ManagerHome({ navigation }: any) {
   const { user, logout } = useAuth();
@@ -43,7 +33,7 @@ export default function ManagerHome({ navigation }: any) {
   );
 
   const openCount = tasks.filter((t) => t.status !== 'done').length;
-  const pendingReview = tasks.filter((t) => t.status === 'done' && t.reviewStatus === 'pending');
+  const doneCount = tasks.filter((t) => t.status === 'done').length;
   const activeStaff = staff.filter((u) => u.isActive);
   const dateLabel = new Date().toLocaleDateString(undefined, {
     weekday: 'long',
@@ -73,16 +63,16 @@ export default function ManagerHome({ navigation }: any) {
           onPress={() => navigation.navigate('Tasks', { filter: 'open' })}
         />
         <StatTile
-          label="To review"
-          value={pendingReview.length}
-          accent={pendingReview.length > 0 ? colors.amber : colors.text}
-          bg={pendingReview.length > 0 ? colors.amberSoft : colors.card}
-          onPress={() => navigation.navigate('Tasks', { filter: 'review' })}
+          label="Done"
+          value={doneCount}
+          accent={colors.green}
+          bg={doneCount > 0 ? colors.greenSoft : colors.card}
+          onPress={() => navigation.navigate('Tasks', { filter: 'done' })}
         />
         <StatTile
           label="Active team"
           value={activeStaff.length}
-          accent={colors.green}
+          accent={colors.text}
           onPress={() => navigation.navigate('Staff')}
         />
       </View>
@@ -101,50 +91,24 @@ export default function ManagerHome({ navigation }: any) {
         />
       </View>
 
-      {pendingReview.length > 0 ? (
-        <View style={{ marginBottom: 8 }}>
-          <SectionHeader
-            title={`Needs review (${pendingReview.length})`}
-            actionLabel="View all"
-            onAction={() => navigation.navigate('Tasks', { filter: 'review' })}
-          />
-          {pendingReview.slice(0, 3).map((t) => (
-            <Card key={t.id} onPress={() => navigation.navigate('TaskForm', { task: t })}>
-              <View style={[s.row, { justifyContent: 'space-between' }]}>
-                <Text style={[s.title, { flex: 1, marginRight: 8 }]} numberOfLines={1}>
-                  {t.title}
-                </Text>
-                <Badge text="Approve / Rework" color={colors.amber} />
-              </View>
-              <View style={[s.row, { marginTop: 6 }]}>
-                <Badge text={t.priority} color={priorityColor(t.priority)} />
-                <Text style={s.muted}>{t.assignee?.name || 'Unassigned'} · Completed</Text>
-              </View>
-            </Card>
-          ))}
-        </View>
-      ) : null}
-
       <Text style={[s.h2, { marginTop: 4 }]}>Manage</Text>
 
       <MenuTile
         title="Tasks & Assign"
-        subtitle="Create, assign, track progress, and approve completed work"
-        badgeText={pendingReview.length > 0 ? `${pendingReview.length} to review` : undefined}
-        badgeColor={colors.amber}
+        subtitle="Create, assign, and track team work progress"
+        accentColor={colors.primary}
+        bgColor={colors.primarySoft}
+        borderColor="#bfdbfe"
         onPress={() => navigation.navigate('Tasks', { filter: 'all' })}
       />
 
       <MenuTile
         title="Daily Review & Points"
         subtitle="Check attendance photos, carry-forward notes, and award points"
+        accentColor={colors.amber}
+        bgColor={colors.amberSoft}
+        borderColor="#fde68a"
         onPress={() => navigation.navigate('Review', {})}
-      />
-
-      <MenuTile
-        title="Notes"
-        subtitle="Send quick notes to any staff member and view task notes"
-        onPress={() => navigation.navigate('Notes', {})}
       />
 
       <MenuTile
@@ -155,12 +119,15 @@ export default function ManagerHome({ navigation }: any) {
             : `${activeStaff.length} active · Add staff, assign tasks, reset passwords`
         }
         badgeText={staff.length === 0 ? 'Start here' : undefined}
-        badgeColor={colors.primary}
+        badgeColor={colors.green}
+        accentColor={colors.green}
+        bgColor={colors.greenSoft}
+        borderColor="#bbf7d0"
         onPress={() => navigation.navigate('Staff')}
       />
 
       <View style={{ height: 14 }} />
-      <Button title="Logout" variant="secondary" onPress={logout} />
+      <Button title="Logout" variant="danger" onPress={logout} />
       <View style={{ height: 30 }} />
     </ScrollView>
   );

@@ -9,13 +9,11 @@ import StaffHome from './src/screens/staff/StaffHome';
 import StaffTask from './src/screens/staff/StaffTask';
 import CheckInCamera from './src/screens/staff/CheckInCamera';
 import Checkout from './src/screens/staff/Checkout';
-import StaffNotes from './src/screens/staff/StaffNotes';
 import ManagerHome from './src/screens/manager/ManagerHome';
 import Tasks from './src/screens/manager/Tasks';
 import TaskForm from './src/screens/manager/TaskForm';
 import Staff from './src/screens/manager/Staff';
 import Review from './src/screens/manager/Review';
-import ManagerNotes from './src/screens/manager/ManagerNotes';
 
 const Stack = createNativeStackNavigator();
 
@@ -40,13 +38,11 @@ function Routes() {
           <Stack.Screen name="TaskForm" component={TaskForm} options={{ title: 'Task' }} />
           <Stack.Screen name="Staff" component={Staff} options={{ title: 'Team' }} />
           <Stack.Screen name="Review" component={Review} options={{ title: 'Review & Points' }} />
-          <Stack.Screen name="Notes" component={ManagerNotes} options={{ title: 'Notes' }} />
         </>
       ) : (
         <>
           <Stack.Screen name="StaffHome" component={StaffHome} options={{ title: 'My day' }} />
           <Stack.Screen name="StaffTask" component={StaffTask} options={{ title: 'Task' }} />
-          <Stack.Screen name="StaffNotes" component={StaffNotes} options={{ title: 'Notes with Manager' }} />
           <Stack.Screen name="Camera" component={CheckInCamera} options={{ title: 'Check-in photo' }} />
           <Stack.Screen name="Checkout" component={Checkout} options={{ title: 'Check out' }} />
         </>

@@ -176,13 +176,6 @@ export default function Staff({ navigation }: any) {
                     />
                   ) : null}
                   <Button
-                    title="Note"
-                    variant="secondary"
-                    compact
-                    onPress={() => navigation.navigate('Notes', { staffId: u.id })}
-                    style={{ flex: 1 }}
-                  />
-                  <Button
                     title="Review"
                     variant="secondary"
                     compact
@@ -194,7 +187,7 @@ export default function Staff({ navigation }: any) {
                     variant="secondary"
                     compact
                     onPress={() => startEdit(u)}
-                    style={{ paddingHorizontal: 12 }}
+                    style={{ paddingHorizontal: 14 }}
                   />
                 </View>
 

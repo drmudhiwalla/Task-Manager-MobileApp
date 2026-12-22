@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { api, errMsg, fmtDateLabel, Task, User } from '../../api';
+import { api, errMsg, Task, User } from '../../api';
 import {
   Badge,
   Button,
@@ -10,11 +10,10 @@ import {
   Loading,
   ProgressBar,
   colors,
-  priorityColor,
   s,
 } from '../../ui';
 
-type Filter = 'all' | 'open' | 'review' | 'done';
+type Filter = 'all' | 'open' | 'done';
 
 export default function Tasks({ navigation, route }: any) {
   const [allTasks, setAllTasks] = useState<Task[] | null>(null);
@@ -22,7 +21,6 @@ export default function Tasks({ navigation, route }: any) {
   const [staffId, setStaffId] = useState<number | null>(route.params?.staffId ?? null);
   const [filter, setFilter] = useState<Filter>(route.params?.filter || 'all');
   const [refreshing, setRefreshing] = useState(false);
-  const [busyId, setBusyId] = useState<number | null>(null);
 
   useEffect(() => {
     if (route.params?.filter) setFilter(route.params.filter);
@@ -53,37 +51,22 @@ export default function Tasks({ navigation, route }: any) {
     }, [load])
   );
 
-  const quickReview = async (taskId: number, decision: 'approved' | 'rework') => {
-    setBusyId(taskId);
-    try {
-      await api.patch(`/tasks/${taskId}/review`, { decision });
-      await load();
-    } catch (e) {
-      Alert.alert('Error', errMsg(e));
-    } finally {
-      setBusyId(null);
-    }
-  };
-
   const counts = {
     all: allTasks?.length || 0,
     open: allTasks?.filter((t) => t.status !== 'done').length || 0,
-    review: allTasks?.filter((t) => t.status === 'done' && t.reviewStatus === 'pending').length || 0,
-    done: allTasks?.filter((t) => t.status === 'done' && t.reviewStatus === 'approved').length || 0,
+    done: allTasks?.filter((t) => t.status === 'done').length || 0,
   };
 
   const filtered = (allTasks || []).filter((t) => {
     if (filter === 'open') return t.status !== 'done';
-    if (filter === 'review') return t.status === 'done' && t.reviewStatus === 'pending';
-    if (filter === 'done') return t.status === 'done' && t.reviewStatus === 'approved';
+    if (filter === 'done') return t.status === 'done';
     return true;
   });
 
   const filterTabs: { key: Filter; label: string; color: string }[] = [
     { key: 'all', label: `All (${counts.all})`, color: colors.primary },
     { key: 'open', label: `Open (${counts.open})`, color: colors.primary },
-    { key: 'review', label: `To review (${counts.review})`, color: colors.amber },
-    { key: 'done', label: `Approved (${counts.done})`, color: colors.green },
+    { key: 'done', label: `Done (${counts.done})`, color: colors.green },
   ];
 
   const openNewTask = () => navigation.navigate('TaskForm', staffId ? { assignedTo: staffId } : {});
@@ -137,77 +120,41 @@ export default function Tasks({ navigation, route }: any) {
       ) : filtered.length === 0 ? (
         <EmptyState
           title="No tasks here"
-          subtitle={
-            filter === 'review'
-              ? 'Nothing is waiting for your approval right now.'
-              : 'Create a task and assign it to a team member.'
-          }
-          actionLabel={filter === 'review' ? undefined : '+ Create task'}
-          onAction={filter === 'review' ? undefined : openNewTask}
+          subtitle="Create a task and assign it to a team member."
+          actionLabel="+ Create task"
+          onAction={openNewTask}
         />
       ) : (
-        filtered.map((t) => {
-          const needsReview = t.status === 'done' && t.reviewStatus === 'pending';
-          const isBusy = busyId === t.id;
-          return (
-            <Card key={t.id} onPress={() => navigation.navigate('TaskForm', { task: t })}>
-              <View style={[s.row, { justifyContent: 'space-between', flexWrap: 'nowrap' }]}>
-                <Text style={[s.title, { flex: 1, marginRight: 8 }]}>{t.title}</Text>
-                <Text style={{ color: colors.muted, fontSize: 13, fontWeight: '600' }}>{t.progress}%</Text>
-              </View>
+        filtered.map((t) => (
+          <Card key={t.id} onPress={() => navigation.navigate('TaskForm', { task: t })}>
+            <View style={[s.row, { justifyContent: 'space-between', flexWrap: 'nowrap' }]}>
+              <Text style={[s.title, { flex: 1, marginRight: 8 }]}>{t.title}</Text>
+              <Text style={{ color: colors.muted, fontSize: 13, fontWeight: '600' }}>{t.progress}%</Text>
+            </View>
 
-              <View style={[s.row, { marginTop: 6 }]}>
-                <Badge text={t.priority} color={priorityColor(t.priority)} />
-                {needsReview ? <Badge text="needs review" color={colors.amber} /> : null}
-                {t.status === 'done' && t.reviewStatus === 'approved' ? (
-                  <Badge text="approved" color={colors.green} />
-                ) : null}
-                {t.reviewStatus === 'rework' && t.status !== 'done' ? (
-                  <Badge text="rework" color={colors.red} />
-                ) : null}
-                {t.carriedOver && t.status !== 'done' ? (
-                  <Badge text="carried over" color={colors.amber} />
-                ) : null}
-              </View>
+            <View style={[s.row, { marginTop: 6 }]}>
+              <Badge
+                text={t.status === 'done' ? 'done' : t.status === 'in_progress' ? 'in progress' : 'to do'}
+                color={t.status === 'done' ? colors.green : t.status === 'in_progress' ? colors.primary : colors.muted}
+              />
+              {t.carriedOver && t.status !== 'done' ? (
+                <Badge text="carried over" color={colors.amber} />
+              ) : null}
+            </View>
 
-              <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
-                <ProgressBar value={t.progress} />
-              </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
+              <ProgressBar value={t.progress} />
+            </View>
 
-              <Text style={[s.muted, { marginTop: 6 }]}>
-                {t.assignee?.name || 'Unassigned'}
-                {t.dueDate ? ` · Due ${fmtDateLabel(t.dueDate)} (${t.dueDate})` : ' · No due date'}
+            <Text style={[s.muted, { marginTop: 6 }]}>{t.assignee?.name || 'Unassigned'}</Text>
+
+            {t.carryNote && t.status !== 'done' ? (
+              <Text style={[s.muted, { color: colors.amber, marginTop: 4 }]} numberOfLines={2}>
+                Carry-forward: {t.carryNote}
               </Text>
-
-              {t.carryNote && t.status !== 'done' ? (
-                <Text style={[s.muted, { color: colors.amber, marginTop: 4 }]} numberOfLines={2}>
-                  Carry-forward: {t.carryNote}
-                </Text>
-              ) : null}
-
-              {needsReview ? (
-                <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
-                  <Button
-                    title={isBusy ? 'Saving...' : 'Approve'}
-                    variant="success"
-                    compact
-                    disabled={isBusy}
-                    onPress={() => quickReview(t.id, 'approved')}
-                    style={{ flex: 1 }}
-                  />
-                  <Button
-                    title="Rework"
-                    variant="danger"
-                    compact
-                    disabled={isBusy}
-                    onPress={() => quickReview(t.id, 'rework')}
-                    style={{ flex: 1 }}
-                  />
-                </View>
-              ) : null}
-            </Card>
-          );
-        })
+            ) : null}
+          </Card>
+        ))
       )}
       <View style={{ height: 30 }} />
     </ScrollView>
